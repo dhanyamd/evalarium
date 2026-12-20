@@ -1,0 +1,59 @@
+"""Validation that is specific to benchmark package declarations."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from evalarium.benchmarks.core.definitions import (
+    load_case_manifest,
+    load_provenance_manifest,
+)
+from evalarium.benchmarks.core.definitions import manifest_exists
+
+
+if TYPE_CHECKING:
+    from evalarium.benchmarks.core.definitions.benchmark import BenchmarkDefinition
+
+
+def validate_case_lineage(benchmark_path: Path, benchmark: BenchmarkDefinition) -> None:
+    """Ensure every declared case-manifest provenance reference resolves."""
+    checked: set[Path] = set()
+    for panel in benchmark.panels:
+        for reference in panel.case_manifests:
+            origin = getattr(panel, "manifest_path", None)
+            base = origin.parent if isinstance(origin, Path) else benchmark_path.parent
+            manifest_path = (base / reference).resolve()
+            if manifest_path.name != "cases.json" or manifest_path in checked:
+                continue
+            checked.add(manifest_path)
+            case_manifest = load_case_manifest(manifest_path)
+            refs = set(case_manifest.provenance_refs)
+            refs.update(
+                ref
+                for source in case_manifest.sources
+                for ref in source.provenance_refs
+            )
+            if not refs:
+                continue
+            registry_path = _nearest_provenance_manifest(manifest_path.parent)
+            if registry_path is None:
+                raise ValueError(
+                    "case manifest declares provenance but no provenance.yaml is "
+                    f"available above {manifest_path}"
+                )
+            known = {entry.id for entry in load_provenance_manifest(registry_path)}
+            missing = sorted(refs - known)
+            if missing:
+                raise ValueError(
+                    f"case manifest {manifest_path} references unknown provenance: "
+                    + ", ".join(missing)
+                )
+
+
+def _nearest_provenance_manifest(start: Path) -> Path | None:
+    for directory in (start, *start.parents):
+        candidate = directory / "provenance.yaml"
+        if manifest_exists(candidate):
+            return candidate
+    return None
