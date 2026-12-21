@@ -37,7 +37,10 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = []
+dependencies = [
+    "configgle>=1.4.3",
+    "treekle>=0.3.0",
+]
 dynamic = ["version"]
 
 [dependency-groups]

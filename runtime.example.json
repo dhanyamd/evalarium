@@ -1,0 +1,13 @@
+{
+  "GRAPH_CONTAMINATION_CONTEXT": "/path/to/.scratch/graph-contamination/campaign-context.md",
+  "KNOWOP_HOST": "your-knowop-host",
+  "KNOWOP_PYTHON": "/path/to/knowop/.venv/bin/python",
+  "KNOWOP_REPO": "/path/to/knowop",
+  "PRIML_PYTHON": "/path/to/priml/.venv/bin/python",
+  "PRIML_REPO": "/path/to/priml",
+  "SAGENT_REPO": "/path/to/sagent",
+  "SCRATCH_DIR": "/path/to/.scratch",
+  "TRACKINIZER_BASELINE_REPO": "/path/to/trackinizer-baseline",
+  "TRACKINIZER_BOUNDED_REPO": "/path/to/trackinizer-bounded",
+  "TRACKINIZER_KNOWOP_REPO": "/path/to/trackinizer"
+}
