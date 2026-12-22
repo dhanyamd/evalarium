@@ -39,6 +39,7 @@ classifiers = [
 ]
 dependencies = [
     "configgle>=1.4.3",
+    "httpx>=0.28.1",
     "treekle>=0.3.0",
 ]
 dynamic = ["version"]
