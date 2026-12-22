@@ -6,12 +6,14 @@ from subprocess import CompletedProcess
 from typing import TYPE_CHECKING, Literal
 
 import asyncio
+import doctest
 
 from configgle import Fig, Makes
 from httpx import Client, MockTransport, Response
 
 import pytest
 
+from evalarium.experimental.community import campaign as campaign_module
 from evalarium.experimental.community.campaign import Campaign, DummySwitchboard
 from evalarium.experimental.community.types import AgentConfig, AgentResources
 
@@ -81,9 +83,6 @@ class _Agent:
             raise RuntimeError(name)
         self._recorder.events.append(f"{name} finished")
 
-    async def send(self, message: str) -> str:
-        return message
-
 
 class _Calls:
     """A budget of calls."""
@@ -114,7 +113,7 @@ class _LeadFinished:
     def __init__(self, config: Config) -> None:
         del config
 
-    async def wait(self, agents: Mapping[str, Task[None]]) -> None:
+    async def met(self, agents: Mapping[str, Task[None]]) -> None:
         await asyncio.wait([agents["lead"]])
 
 
@@ -194,7 +193,7 @@ def test_each_run_starts_with_a_fresh_budget():
 def test_met_goal_cancels_the_other_agents():
     recorder = _Recorder()
     cfg = _config(recorder, lead="finish", b="wait")
-    cfg.exit_when = [_LeadFinished.Config()]
+    cfg.goals = [_LeadFinished.Config()]
 
     cfg.make().run()
 
@@ -230,11 +229,34 @@ def test_default_switchboard_connects_nobody():
     recorder = _Recorder()
     _config(recorder, a="finish").make().run()
     switchboard = recorder.resources["a"].switchboard
-    agent = _Agent.Config().make()
 
     assert isinstance(switchboard, DummySwitchboard)
-    assert switchboard.list_peers(agent) == []
-    assert not switchboard.send_message(agent)
+    assert switchboard.list_peers("a") == []
+    assert not switchboard.send_message("hi", sender="a", recipient="b")
+
+
+def test_unknown_keys_are_all_named():
+    cfg = _config(_Recorder(), a="finish", b="finish")
+    cfg.skills = {"search": "text"}
+    cfg.agents["a"].skills = ("search", "browse")
+    cfg.agents["a"].prompts = ("p",)
+    cfg.agents["b"].environment = ""
+
+    with pytest.raises(ValueError, match="unknown") as error:
+        cfg.make()
+
+    assert str(error.value) == (
+        "agent 'a': unknown skill 'browse'; "
+        "agent 'a': unknown prompt 'p'; "
+        "agent 'b': unknown environment ''"
+    )
+
+
+def test_module_example_runs_as_written():
+    results = doctest.testmod(campaign_module)
+
+    assert results.attempted > 0
+    assert results.failed == 0
 
 
 if __name__ == "__main__":

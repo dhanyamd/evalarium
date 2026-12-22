@@ -24,9 +24,9 @@ __all__ = [
     "AgentResources",
     "Budget",
     "Environment",
-    "ExitCriterion",
     "Experiment",
     "ExperimentConfig",
+    "Goal",
     "Shell",
     "Switchboard",
 ]
@@ -50,10 +50,6 @@ class Agent(Protocol):
 
     async def run(self, name: str, *, resources: AgentResources) -> None:
         """Run to completion as ``name``, the agent's key in the campaign."""
-        ...
-
-    async def send(self, message: str) -> str:
-        """Send ``message``; return the reply."""
         ...
 
 
@@ -106,14 +102,14 @@ class Environment(Protocol):
 
 
 class Switchboard(Protocol):
-    """Carries messages between a campaign's agents."""
+    """Carries messages between a campaign's agents, each known by its key."""
 
-    def list_peers(self, agent: Agent) -> list[Agent]:
-        """Return the agents ``agent`` can message."""
+    def list_peers(self, name: str) -> list[str]:
+        """Return the keys of the agents that agent ``name`` can message."""
         ...
 
-    def send_message(self, agent: Agent) -> bool:
-        """Send a message to ``agent``; return whether it was delivered."""
+    def send_message(self, content: str, *, sender: str, recipient: str) -> bool:
+        """Send ``content`` to ``recipient``; return whether it was delivered."""
         ...
 
 
@@ -129,11 +125,11 @@ class Budget(Protocol):
         ...
 
 
-class ExitCriterion(Protocol):
-    """A goal that ends a campaign early."""
+class Goal(Protocol):
+    """What a campaign is trying to reach; meeting it ends the campaign early."""
 
-    async def wait(self, agents: Mapping[str, Task[None]]) -> None:
-        """Return once the goal is met."""
+    async def met(self, agents: Mapping[str, Task[None]]) -> None:
+        """Return once the goal is met; ``agents`` holds each agent's task by key."""
         ...
 
 
@@ -141,24 +137,25 @@ class ExperimentConfig(Fig["Experiment"]):
     """What every experiment's config holds; inherit it in a nested ``Config``."""
 
     study_name: str = ""
-    """Grouping prefix shared across a family of campaigns."""
+    """Grouping prefix shared across a family of experiments."""
 
     experiment_name: str = ""
     """Experiment name within a study, e.g. ``campaign000``."""
 
     doc: str = ""
-    """Short summary of the campaign's research objective."""
+    """Short summary of the research objective, for readers; agents never see it."""
 
     base_dir: Path | str | None = "/opt/scratch"
     """Resource root; None makes working_dir its own absolute root."""
 
     working_dir: Path | str = "/runs/{study_name}/{experiment_name}"
-    """Team directory template; a Path is literal and ignores base_dir."""
+    """Directory the experiment works in: a str is a template under base_dir, a Path
+    is literal. Nothing fills the template yet; it is passed on as written."""
 
 
 class Experiment(Protocol):
     """A runnable unit of research."""
 
     def run(self, *args: str) -> None:
-        """Run the experiment."""
+        """Run the experiment; ``args`` are what its launcher did not parse."""
         ...
