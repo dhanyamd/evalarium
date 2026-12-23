@@ -1,4 +1,4 @@
-"""Local task, isolated verifier, trial, and treatment-matrix evaluation core."""
+"""Local task, verifier, treatment-matrix, and session-replay evaluation core."""
 
 from __future__ import annotations
 
@@ -32,6 +32,16 @@ from evalarium.experimental.dhanya.models import (
     append_trial_receipt,
     sha256_resource,
     sha256_text,
+)
+from evalarium.experimental.dhanya.replay import (
+    SessionEvent,
+    SessionTranscript,
+    load_sagent_jsonl,
+    load_session,
+    load_trackinizer_json,
+    regrade_trial_result,
+    regrade_workspace,
+    session_to_task_spec,
 )
 from evalarium.experimental.dhanya.runtime import (
     CommandAgent,
@@ -69,6 +79,8 @@ __all__ = [
     "RubricJudgeVerifier",
     "Score",
     "ScoreReason",
+    "SessionEvent",
+    "SessionTranscript",
     "SubprocessShell",
     "TaskSpec",
     "TreatmentSpec",
@@ -81,11 +93,17 @@ __all__ = [
     "WorkspaceSetup",
     "append_trial_receipt",
     "cluster_bootstrap_ci",
+    "load_sagent_jsonl",
+    "load_session",
+    "load_trackinizer_json",
     "load_trial_receipts",
     "paired_cluster_diff",
     "pass_at_k",
+    "regrade_trial_result",
+    "regrade_workspace",
     "render_agent_prompt",
     "render_judge_prompt",
+    "session_to_task_spec",
     "sha256_resource",
     "sha256_text",
 ]
