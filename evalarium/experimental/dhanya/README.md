@@ -24,3 +24,6 @@ Local, zero-cloud task orchestration, isolated post-run verification, and typed
 - `matrix.py` — `TreatmentSpec` (`Configgle` override/skill/prompt arms),
   resumable JSONL checkpointing (`load_trial_receipts`), and `MatrixRunner`
   producing paired A/B `MatrixReport` summaries.
+- `replay.py` — Session loaders for `Sagent`/`KnowOp` `.jsonl` and `Trackinizer`
+  `.json` exports, `session_to_task_spec`, and non-destructive `regrade_workspace`
+  / `regrade_trial_result`.
