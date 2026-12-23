@@ -19,3 +19,8 @@ Local, zero-cloud task orchestration, isolated post-run verification, and typed
 - `trial.py` — `TaskSpec` and `TrialRunner` orchestrating
   `setup -> Campaign -> isolated Verifier` while separating candidate failures
   from infrastructure/verifier errors.
+- `stats.py` — Unbiased `pass_at_k` estimator and deterministic
+  `cluster_bootstrap_ci` / `paired_cluster_diff` intervals.
+- `matrix.py` — `TreatmentSpec` (`Configgle` override/skill/prompt arms),
+  resumable JSONL checkpointing (`load_trial_receipts`), and `MatrixRunner`
+  producing paired A/B `MatrixReport` summaries.
