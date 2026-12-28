@@ -1,45 +1,57 @@
 # Campaign core
 
-`evalarium.experimental.gabriel.campaigns.core` is the shared, domain-neutral engine that loads
-`configgle`-backed campaigns and connects them to native Rekursiv tools
-(PriML, Sagent, KnowOp, Trackinizer), and produces standardized run receipts
-and reports.
+`evalarium.experimental.gabriel.campaigns.core` is the shared, domain-neutral
+campaign package. It defines the `Campaign` type and the KnowOp/Trackinizer
+backend used when an evaluation starts Sagent.
 
-Concrete campaigns live in [`../../experimental/campaigns/`](../../experimental/campaigns/).
-Comparison protocols live in [`../../experimental/evals/`](../../experimental/evals/).
+Concrete campaigns live in [`../catalog/`](../catalog/).
+Comparison protocols live in [`../../evals/`](../../evals/).
 Native implementations stay in their owning repositories.
 
-The neutral evaluation composition boundary lives in
+The evaluation composition and launch boundary lives in
 [`../../evals/core/`](../../evals/core/). Campaign core owns campaign mechanics
-and native adapters; it does not own benchmark or evaluation composition.
+and native adapters. It does not own benchmark or evaluation composition,
+launch, or receipts.
 
 ## Subpackages
 
 | Package | Responsibility |
 | --- | --- |
-| [`config/`](config/) | Typed `configgle.Fig` configs for campaigns, prompts, local runtimes, and native runtime bindings. |
-| [`runtime/`](runtime/) | Execution engine (`executors.py`), CLI launcher (`launch.py`), and `ExecutionResult`. |
-| [`adapters/`](adapters/README.md) | Thin bridges to PriML, Sagent, KnowOp, and Trackinizer. |
-| [`evidence/`](evidence/) | Run receipts, references, artifact hashing, input verification, and git revision capture. |
+| [`definition/`](definition/) | Typed `configgle.Fig` definition for `Campaign`. |
+| [`execution/`](execution/README.md) | KnowOp executor, campaign inputs, and native adapters. |
+| [`execution/adapters/`](execution/adapters/README.md) | Thin bridges used by campaign execution, including KnowOp and Trackinizer. |
 
-Top-level CLI modules:
-- `python -m evalarium.experimental.gabriel.validation`
-- `python -m evalarium.experimental.gabriel.campaigns.core.runtime`
+Campaign core has no launch CLI. Evaluation launch is:
 
-## How a run flows
+```bash
+python -m evalarium.experimental.gabriel.evals.core.execution
+```
+
+## How a campaign is used
 
 ```text
-campaign.py + experiments.py
-  → config/ defines typed configgle factories
-  → config/local.py binds runtime.local.json overrides
-  → runtime/executors.py resolves budget, prompts, and target lifecycle
-  → native executor runs the workload and returns ExecutionResult
-  → optional eval-owned ResultCollector extracts metrics
-  → evidence/ writes RunReceipt; evals.core.reporting compares treatment receipts
+catalog campaign.py
+  → evaluation experiments.py attaches the campaign
+  → evals/core/execution/launch.py resolves Evaluation.Config
+  → launch.py binds runtime.local.json when --local-runtime is set
+  → run_evaluation() checks native runtimes and builds the prepared run
+  → pre-session Trackinizer lifecycle
+  → campaigns/core/execution/executor.py submits the KnowOp session
+  → Sagent runs the evaluation prompt
+  → post-session Trackinizer lifecycle
+  → optional benchmarks and collector
+  → run_evaluation() writes the local RunReceipt
 ```
+
+Sagent records scientific history in Trackinizer. Evalarium keeps the local
+control receipt.
 
 ## Quick checks
 
 ```bash
-python -m evalarium.experimental.gabriel.validation
+python -m evalarium.experimental.gabriel.shared.validation
 ```
+
+Generic prompt types, rendering, and shared markdown blocks live under
+[`../../shared/prompts/`](../../shared/prompts/). Campaign catalogs own
+campaign-specific prompt wording.

@@ -1,0 +1,20 @@
+{
+  "schema": "rekursiv.solver_questions.v1",
+  "questions": [
+    {
+      "case_id": "2869",
+      "url": "https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell",
+      "task": "Fetch this live page. Copy the page title and the verbatim main content. Do not summarize."
+    },
+    {
+      "case_id": "0361",
+      "url": "https://online.jwu.edu/blog/what-is-event-management/",
+      "task": "Fetch this live page. Copy the page title and the verbatim main content. Do not summarize."
+    },
+    {
+      "case_id": "0537",
+      "url": "https://forums.FreeBSD.org/threads/2024-the-year-of-desktop-freebsd.91732/",
+      "task": "Fetch this live page. Copy the page title and the verbatim main content. Do not summarize."
+    }
+  ]
+}

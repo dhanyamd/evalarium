@@ -1,0 +1,1 @@
+"""WeSearch example evaluation package."""

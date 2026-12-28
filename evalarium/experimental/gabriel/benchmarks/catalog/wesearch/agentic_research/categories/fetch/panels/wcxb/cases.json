@@ -1,0 +1,22 @@
+{
+  "schema": "rekursiv.case_manifest.v1",
+  "name": "wesearch-agentic-research-wcxb-cases",
+  "benchmark": "wesearch-agentic-research",
+  "revision": "wcxb-proof",
+  "granularity": "page",
+  "sources": [
+    {
+      "path": "cache://agentic_research/wcxb",
+      "id_field": "case_id",
+      "split": "development",
+      "expected_count": 3,
+      "metadata": {
+        "unit_ids": [
+          "2869",
+          "0361",
+          "0537"
+        ]
+      }
+    }
+  ]
+}

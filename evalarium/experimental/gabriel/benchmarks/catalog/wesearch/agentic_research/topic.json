@@ -1,0 +1,47 @@
+{
+  "name": "agentic_research",
+  "objective": "Score Sagent WCXB page reports produced with WeSearch fetch and Sagent's other tools.",
+  "repo": "wesearch",
+  "topic": "agentic_research",
+  "version": "0.4",
+  "categories": [
+    {
+      "name": "fetch",
+      "objective": "Live pages whose main content Sagent must recover from a declared URL.",
+      "panels": [
+        {
+          "name": "wcxb",
+          "objective": "Score three development WCXB pages: 2869, 0361, and 0537.",
+          "case_manifests": [
+            "categories/fetch/panels/wcxb/cases.json"
+          ],
+          "metadata": {
+            "benchmark": "wesearch-agentic-research",
+            "status": "active",
+            "execution": "sagent-report",
+            "implicit_download": true,
+            "native_metrics": [
+              "primary_score",
+              "token_f1",
+              "char_similarity",
+              "title_match"
+            ],
+            "local_gold": "artifacts/wcxb/dev/ground-truth/",
+            "documentation": "categories/fetch/panels/wcxb/README.md"
+          },
+          "selection": {
+            "independent_unit": "page",
+            "split": "development"
+          },
+          "substrates": [
+            {
+              "kind": "external_dataset",
+              "name": "WCXB",
+              "owner": "Web Content Extraction Benchmark"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,6 @@ import pytest
 from evalarium.experimental.gabriel.benchmarks.core.execution.contracts import (
     BenchmarkExecutionResult,
     CaseEvaluationResult,
-    ProvenanceRecord,
 )
 
 
@@ -26,12 +25,6 @@ def _result(**fields: str) -> CaseEvaluationResult:
         status=values["status"],
         validity=values.get("validity", "valid"),
     )
-
-
-def test_provenance_serializes_its_sections() -> None:
-    record = ProvenanceRecord(sources={"git": "abc"}, runtime={"gpu": 1})
-
-    assert record.as_dict() == {"sources": {"git": "abc"}, "runtime": {"gpu": 1}}
 
 
 def test_an_execution_needs_a_status() -> None:

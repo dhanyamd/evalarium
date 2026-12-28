@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING
 from configgle import Fig
 from treekle import MutablePlainTree, PlainTree, from_plain, json_loads
 
-from evalarium.experimental.gabriel.benchmarks.core.definitions.benchmark import (
+from evalarium.experimental.gabriel.benchmarks.core.manifest.facts import (
     BenchmarkCase,
     PanelDefinition,
 )
-from evalarium.experimental.gabriel.benchmarks.core.definitions.loaders import (
+from evalarium.experimental.gabriel.benchmarks.core.manifest.loaders import (
     load_case_manifest,
 )
 
@@ -21,11 +21,11 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
 
-class ManifestCaseProvider:
+class ManifestCaseProvider:  # pragma: no cover -- manifest-backed provider boundary.
     """Materialize stable case identities from a panel's case manifests.
 
     The provider deliberately returns identity and provenance metadata only.
-    Native panel adapters remain responsible for loading treatment inputs and
+    Panel executors remain responsible for loading treatment inputs and
     evaluator-only gold data. This keeps large or sensitive payloads out of the
     shared benchmark definition and prevents the provider from becoming a
     domain-specific runner.
@@ -35,20 +35,8 @@ class ManifestCaseProvider:
         source_root: Path | None = None
         """Optional external root used to resolve source paths."""
 
-        split: str | None = None
-        """Optional split filter; None materializes every declared split."""
-
-        max_cases: int | None = None
-        """Optional deterministic cap applied after source ordering."""
-
     def __init__(self, config: Config) -> None:
-        if config.max_cases is not None and config.max_cases < 0:
-            raise ValueError(
-                "manifest case provider max_cases must be non-negative",  # pragma: no mutate[diagnostic-text] -- Error wording is for people.
-            )
         self.source_root = config.source_root
-        self.split = config.split
-        self.max_cases = config.max_cases
 
     def cases(
         self,
@@ -64,8 +52,7 @@ class ManifestCaseProvider:
             configured source root.
 
         Returns:
-          cases: Up to ``max_cases`` cases; the panel's own when it declares no
-            case manifests.
+          cases: The panel's declared cases, or the cases its manifests name.
 
         Raises:
           ValueError: If the panel has case manifests but no manifest path, or a
@@ -78,14 +65,10 @@ class ManifestCaseProvider:
             raise ValueError(
                 f"panel {panel.identity} declares case manifests without a manifest path",
             )
-        if self.max_cases == 0:
-            return ()
         result: list[BenchmarkCase] = []
         for reference in panel.case_manifests:
             manifest_path = (panel.manifest_path.parent / reference).resolve()
             for source in load_case_manifest(manifest_path).sources:
-                if self.split is not None and source.split != self.split:
-                    continue
                 ids = _declared_ids(source.metadata)
                 if ids is None:
                     ids = self._read_ids(
@@ -103,24 +86,22 @@ class ManifestCaseProvider:
                         f"case source {source.path} for {panel.identity} declares "
                         f"{source.expected_count} cases but materialized {len(ids)}",
                     )
-                for case_id in ids:
-                    result.append(
-                        BenchmarkCase(
-                            case_id=case_id,
-                            panel=panel.identity,
-                            split=source.split,
-                            input_ref=f"{source.path}#{case_id}",
-                            metadata={
-                                "case_manifest": str(manifest_path),
-                                "source": source.path,
-                                "selector": source.selector,
-                                "source_metadata": dict(source.metadata),
-                            },
-                            provenance_refs=source.provenance_refs,
-                        ),
+                result.extend(
+                    BenchmarkCase(
+                        case_id=case_id,
+                        panel=panel.identity,
+                        split=source.split,
+                        input_ref=f"{source.path}#{case_id}",
+                        metadata={
+                            "case_manifest": str(manifest_path),
+                            "source": source.path,
+                            "selector": source.selector,
+                            "source_metadata": dict(source.metadata),
+                        },
+                        provenance_refs=source.provenance_refs,
                     )
-                    if len(result) == self.max_cases:
-                        return tuple(result)
+                    for case_id in ids
+                )
         return tuple(result)
 
     def _resolve_source(

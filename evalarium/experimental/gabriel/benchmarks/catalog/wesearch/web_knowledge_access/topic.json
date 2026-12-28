@@ -1,0 +1,47 @@
+{
+  "name": "web_knowledge_access",
+  "objective": "Measure current WeSearch HTML main-content extraction on WebMainBench.",
+  "repo": "wesearch",
+  "topic": "web_knowledge_access",
+  "version": "0.1",
+  "categories": [
+    {
+      "name": "retrieval",
+      "objective": "Library panels that turn a source document into usable text or ranked evidence. The live catalog currently keeps HTML extraction.",
+      "panels": [
+        {
+          "name": "webmainbench",
+          "objective": "Extract main content from 350 development WebMainBench HTML pages with current WeSearch html_to_text.",
+          "case_manifests": [
+            "categories/retrieval/panels/webmainbench/cases.json"
+          ],
+          "metadata": {
+            "benchmark": "wesearch-web-knowledge-access",
+            "status": "active",
+            "execution": "wesearch-library",
+            "implicit_download": true,
+            "native_metrics": [
+              "token_f1",
+              "char_similarity"
+            ],
+            "local_inputs": "artifacts/webmainbench/inputs.jsonl",
+            "local_gold": "artifacts/webmainbench/dev_val_gt.jsonl",
+            "documentation": "categories/retrieval/panels/webmainbench/README.md"
+          },
+          "selection": {
+            "dataset": "webmainbench",
+            "independent_unit": "dataset_case",
+            "split": "development"
+          },
+          "substrates": [
+            {
+              "kind": "external_dataset",
+              "name": "WebMainBench",
+              "owner": "opendatalab"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

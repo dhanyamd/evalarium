@@ -1,47 +1,25 @@
-"""Stable boundaries between benchmark orchestration and native adapters.
+"""Stable boundaries between benchmark orchestration and panel executors.
 
-A panel binds either a case adapter (``execute`` and ``evaluate``, one case at
-a time) or a batch adapter (``execute_panel`` and ``evaluate_panel``, the whole
-panel at once). The protocols are runtime checkable, so the runner tells the two
-apart by the methods an adapter has.
+A panel binds an executor and an evaluator. The runner passes the selected
+cases together; one selected case is still one panel call.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol
 
-from treekle import PlainTree, from_plain, to_plain
+from treekle import PlainTree
+
+from evalarium.experimental.gabriel.shared.lib.records import plain_dict
 
 
 if TYPE_CHECKING:
-    from evalarium.experimental.gabriel.benchmarks.core.definitions.benchmark import (
+    from evalarium.experimental.gabriel.benchmarks.core.manifest.facts import (
         BenchmarkCase,
         PanelDefinition,
     )
-
-
-type Record = Mapping[str, PlainTree]
-"""A JSON-shaped record: metrics, artifacts, traces, usage, provenance."""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ProvenanceRecord:
-    """Machine-readable identity of the code, inputs, and runtime used."""
-
-    sources: Record = field(default_factory=dict[str, PlainTree])
-    inputs: Record = field(default_factory=dict[str, PlainTree])
-    runtime: Record = field(default_factory=dict[str, PlainTree])
-
-    def as_dict(self) -> dict[str, PlainTree]:
-        """Serialize this record to a JSON-safe dictionary.
-
-        Returns:
-          payload: Its non-empty sections by name.
-
-        """
-        return from_plain(to_plain(self, target=type(self)), dict[str, PlainTree])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -50,11 +28,13 @@ class BenchmarkExecutionResult:
 
     status: str
     output: object = None
-    artifacts: Record = field(default_factory=dict[str, PlainTree])
-    trace: Record = field(default_factory=dict[str, PlainTree])
+    artifacts: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
+    trace: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
     native_ids: Mapping[str, str] = field(default_factory=dict[str, str])
-    resource_usage: Record = field(default_factory=dict[str, PlainTree])
-    provenance: Record = field(default_factory=dict[str, PlainTree])
+    resource_usage: Mapping[str, PlainTree] = field(
+        default_factory=dict[str, PlainTree],
+    )
+    provenance: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
     failure_reason: str | None = None
 
     def __post_init__(self) -> None:
@@ -74,11 +54,13 @@ class CaseEvaluationResult:
     split: str
     status: str
     validity: str = "valid"
-    metrics: Record = field(default_factory=dict[str, PlainTree])
-    artifacts: Record = field(default_factory=dict[str, PlainTree])
-    trace: Record = field(default_factory=dict[str, PlainTree])
-    resource_usage: Record = field(default_factory=dict[str, PlainTree])
-    provenance: Record = field(default_factory=dict[str, PlainTree])
+    metrics: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
+    artifacts: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
+    trace: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
+    resource_usage: Mapping[str, PlainTree] = field(
+        default_factory=dict[str, PlainTree],
+    )
+    provenance: Mapping[str, PlainTree] = field(default_factory=dict[str, PlainTree])
     failure_reason: str | None = None
 
     def __post_init__(self) -> None:
@@ -105,27 +87,26 @@ class CaseEvaluationResult:
           payload: Its schema, then its non-default fields by name.
 
         """
-        payload = from_plain(to_plain(self, target=type(self)), dict[str, PlainTree])
+        payload = plain_dict(self)
         return {"schema": "rekursiv.case_evaluation_result.v1", **payload}
 
 
-@runtime_checkable
 class BenchmarkExecutor(Protocol):
-    """Native boundary that turns one panel case into an output."""
+    """Native boundary that turns a panel's selected cases into an output."""
 
-    def execute(
+    def execute_panel(
         self,
         *,
         panel: PanelDefinition,
-        case: BenchmarkCase,
+        cases: tuple[BenchmarkCase, ...],
         candidate: Mapping[str, object],
         runtime: Mapping[str, object],
     ) -> BenchmarkExecutionResult:
-        """Execute one panel case and return raw output.
+        """Execute the selected panel cases and return raw output.
 
         Args:
-          panel: The panel the case belongs to.
-          case: The case to execute.
+          panel: The panel to execute.
+          cases: Its selected cases.
           candidate: The system under test.
           runtime: Run-wide settings.
 
@@ -136,66 +117,8 @@ class BenchmarkExecutor(Protocol):
         ...
 
 
-@runtime_checkable
 class BenchmarkEvaluator(Protocol):
     """Panel-owned boundary that turns native output into measurements."""
-
-    def evaluate(
-        self,
-        *,
-        panel: PanelDefinition,
-        case: BenchmarkCase,
-        execution: BenchmarkExecutionResult,
-    ) -> CaseEvaluationResult:
-        """Score one raw panel execution result.
-
-        Args:
-          panel: The panel the case belongs to.
-          case: The executed case.
-          execution: Its native output.
-
-        Returns:
-          result: The case's measurements.
-
-        """
-        ...
-
-
-@runtime_checkable
-class BenchmarkBatchExecutor(Protocol):
-    """Native boundary for a panel-owned suite/batch runner.
-
-    Some native benchmarks execute a complete panel in one process because the
-    cases share state, a server, an index, or a native evaluator lifecycle.
-    Those programs must not be forced into a fake case-at-a-time adapter.
-    """
-
-    def execute_panel(
-        self,
-        *,
-        panel: PanelDefinition,
-        cases: tuple[BenchmarkCase, ...],
-        candidate: Mapping[str, object],
-        runtime: Mapping[str, object],
-    ) -> BenchmarkExecutionResult:
-        """Execute the selected panel cases as one native batch.
-
-        Args:
-          panel: The panel to execute.
-          cases: Its selected cases.
-          candidate: The system under test.
-          runtime: Run-wide settings.
-
-        Returns:
-          execution: The native output for every case, before scoring.
-
-        """
-        ...
-
-
-@runtime_checkable
-class BenchmarkBatchEvaluator(Protocol):
-    """Panel-owned scorer for the output of a suite/batch runner."""
 
     def evaluate_panel(
         self,
@@ -209,7 +132,7 @@ class BenchmarkBatchEvaluator(Protocol):
         Args:
           panel: The executed panel.
           cases: Its selected cases.
-          execution: The batch's native output.
+          execution: The panel's native output.
 
         Returns:
           results: One result per case.
@@ -240,23 +163,10 @@ class BenchmarkCaseProvider(Protocol):
         ...
 
 
-type PanelExecutor = BenchmarkExecutor | BenchmarkBatchExecutor
-"""What a panel binds to execute its cases."""
-
-type PanelEvaluator = BenchmarkEvaluator | BenchmarkBatchEvaluator
-"""What a panel binds to score its cases."""
-
-
 __all__ = [
-    "BenchmarkBatchEvaluator",
-    "BenchmarkBatchExecutor",
     "BenchmarkCaseProvider",
     "BenchmarkEvaluator",
     "BenchmarkExecutionResult",
     "BenchmarkExecutor",
     "CaseEvaluationResult",
-    "PanelEvaluator",
-    "PanelExecutor",
-    "ProvenanceRecord",
-    "Record",
 ]

@@ -135,3 +135,9 @@ cython_debug/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local operator runtime config
+runtime.local.json
+
+# Downloaded benchmark datasets stay out of Git
+/data/

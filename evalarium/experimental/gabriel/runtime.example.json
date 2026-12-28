@@ -1,13 +1,34 @@
 {
-  "GRAPH_CONTAMINATION_CONTEXT": "/path/to/.scratch/graph-contamination/campaign-context.md",
-  "KNOWOP_HOST": "your-knowop-host",
-  "KNOWOP_PYTHON": "/path/to/knowop/.venv/bin/python",
-  "KNOWOP_REPO": "/path/to/knowop",
-  "PRIML_PYTHON": "/path/to/priml/.venv/bin/python",
-  "PRIML_REPO": "/path/to/priml",
-  "SAGENT_REPO": "/path/to/sagent",
-  "SCRATCH_DIR": "/path/to/.scratch",
-  "TRACKINIZER_BASELINE_REPO": "/path/to/trackinizer-baseline",
-  "TRACKINIZER_BOUNDED_REPO": "/path/to/trackinizer-bounded",
-  "TRACKINIZER_KNOWOP_REPO": "/path/to/trackinizer"
+  "scratch_dir": "/path/to/.scratch",
+  "knowop": {
+    "host": "your-knowop-host",
+    "repository": "/path/to/knowop",
+    "python": "/path/to/knowop/.venv/bin/python"
+  },
+  "sagent": {
+    "repository": "/path/to/sagent",
+    "python": "/path/to/sagent/.venv/bin/python"
+  },
+  "priml": {
+    "repository": "/path/to/priml",
+    "python": "/path/to/priml/.venv/bin/python"
+  },
+  "wesearch": {
+    "repository": "/path/to/wesearch",
+    "python": "/path/to/wesearch/.venv/bin/python"
+  },
+  "trackinizer": {
+    "baseline": {
+      "repository": "/path/to/trackinizer-baseline"
+    },
+    "bounded": {
+      "repository": "/path/to/trackinizer-bounded"
+    },
+    "knowop": {
+      "repository": "/path/to/trackinizer"
+    }
+  },
+  "values": {
+    "EXAMPLE_RUNTIME_VALUE": "replace-or-remove-me"
+  }
 }

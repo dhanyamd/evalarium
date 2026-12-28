@@ -1,0 +1,1 @@
+"""WeSearch agentic-research benchmark."""

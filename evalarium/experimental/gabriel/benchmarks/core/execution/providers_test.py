@@ -6,12 +6,12 @@ import json
 
 import pytest
 
-from evalarium.experimental.gabriel.benchmarks.core.definitions.benchmark import (
-    BenchmarkCase,
-    PanelDefinition,
-)
 from evalarium.experimental.gabriel.benchmarks.core.execution.providers import (
     ManifestCaseProvider,
+)
+from evalarium.experimental.gabriel.benchmarks.core.manifest.facts import (
+    BenchmarkCase,
+    PanelDefinition,
 )
 
 
@@ -21,16 +21,9 @@ if TYPE_CHECKING:
     from treekle import PlainTree
 
 
-def _provider(
-    *,
-    source_root: Path | None = None,
-    split: str | None = None,
-    max_cases: int | None = None,
-) -> ManifestCaseProvider:
+def _provider(*, source_root: Path | None = None) -> ManifestCaseProvider:
     config = ManifestCaseProvider.Config()
     config.source_root = source_root
-    config.split = split
-    config.max_cases = max_cases
     return config.make()
 
 
@@ -77,11 +70,6 @@ def _ids(provider: ManifestCaseProvider, panel: PanelDefinition) -> list[str]:
 
 def _jsonl(path: Path, *records: PlainTree) -> None:
     path.write_text("".join(json.dumps(record) + "\n" for record in records) + "\n")
-
-
-def test_max_cases_must_not_be_negative() -> None:
-    with pytest.raises(ValueError, match="must be non-negative"):
-        _provider(max_cases=-1)
 
 
 def test_a_panel_without_case_manifests_keeps_its_cases() -> None:
@@ -189,31 +177,6 @@ def test_declared_unit_ids_must_not_be_empty(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="unit_ids must be non-empty strings"):
         _ids(_provider(), panel)
-
-
-def test_the_split_filter_skips_other_sources(tmp_path: Path) -> None:
-    panel = _panel(
-        tmp_path,
-        _source("x", 1, metadata={"unit_ids": ["a"]}),
-        _source("x", 1, split="test", metadata={"unit_ids": ["b"]}),
-    )
-
-    assert _ids(_provider(split="test"), panel) == ["b"]
-
-
-@pytest.mark.parametrize(("cap", "expected"), [(0, []), (1, ["a"]), (3, ["a", "b"])])
-def test_max_cases_caps_the_cases(
-    tmp_path: Path,
-    cap: int,
-    expected: list[str],
-) -> None:
-    panel = _panel(
-        tmp_path,
-        _source("x", 1, metadata={"unit_ids": ["a"]}),
-        _source("x", 1, metadata={"unit_ids": ["b"]}),
-    )
-
-    assert _ids(_provider(max_cases=cap), panel) == expected
 
 
 def test_selector_and_selection_prefixes_both_filter(tmp_path: Path) -> None:

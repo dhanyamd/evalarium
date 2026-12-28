@@ -1,0 +1,1 @@
+"""Shared WeSearch benchmark helpers."""
