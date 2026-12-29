@@ -36,3 +36,7 @@ Local, zero-cloud task orchestration, isolated post-run verification, and typed
   vendor-neutral `CommandProposalBackend`, rejected-edit memory, SHA-256
   lineage, strict held-out validation promotion gates, and
   `compute_pareto_frontier`.
+- `export.py` — Task-grouped `split_by_task` plus audited `export_sft_jsonl`,
+  `export_dpo_jsonl`, and `export_rlvr_jsonl` exporters turning graded trials
+  and `Sagent`/`KnowOp`/`Trackinizer` transcripts into OpenAI/Qwen training
+  datasets.
